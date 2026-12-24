@@ -114,6 +114,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-v
 .row .x { min-height: 44px; border: 1.5px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 18px; cursor: pointer; }
 .row .x:hover { color: var(--danger); border-color: var(--danger); }
 .row .withu input { padding-right: 36px; }
+.row .withu input[aria-invalid="true"] { border-color: var(--danger); }
+.acorriger { color: var(--danger); font-size: 13px; font-weight: 500; }
 .add { margin-top: 8px; width: 100%; min-height: 44px; border: 1.5px dashed var(--accent); border-radius: 8px; background: none; color: var(--accent-ink); font: 500 14px var(--sans); cursor: pointer; }
 .add:hover { background: var(--accent-soft); }
 

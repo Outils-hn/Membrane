@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lireSd, sdTexte, colles, colleChoisie, produitsMembrane, nombre, fmt, developpe, largeurRouleau, positionCordon, calculBande, commande, rangEtage, piecesBande, rangerRouleaux, reglages, PRODUITS, PRODUITS_DEFAUT, chargerCatalogue, libelleProduit, longueurRouleau, nettoyerProduit, mergeShared, sharedStatus, stable, produitsEnListe, chargerListe } from "../js/core.js";
+import { lireSd, sdTexte, colles, colleChoisie, produitsMembrane, nombre, fmt, developpe, largeurRouleau, positionCordon, calculBande, tronconsSansLargeur, commande, rangEtage, piecesBande, rangerRouleaux, reglages, PRODUITS, PRODUITS_DEFAUT, chargerCatalogue, libelleProduit, longueurRouleau, nettoyerProduit, mergeShared, sharedStatus, stable, produitsEnListe, chargerListe } from "../js/core.js";
 
 const proche = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m ?? ""} ${a} ≠ ${b}`);
 
@@ -245,4 +245,10 @@ test("lecture commune des nombres : suisse, francais, anglais, ambigus refuses",
 test("affichage commun : apostrophe suisse pour les milliers, jamais de -0", () => {
   assert.equal(fmt(1234.5, 1), "1'234,5"); assert.equal(fmt(1234567, 0), "1'234'567"); assert.equal(fmt(-1234.5, 1), "-1'234,5");
   assert.equal(fmt(999, 0), "999"); assert.equal(fmt(-0.001, 2), "0,00"); assert.equal(fmt(0, 1), "0,0");
+});
+
+test("largeur de troncon vide, illisible ou negative : reperee (jamais comptee 0 en silence)", () => {
+  const segs = ["100", "", "abc", "-5", "0", "1'250,5"].map((len) => ({ len, dir: "E", on: true }));
+  assert.deepEqual(tronconsSansLargeur(segs), [2, 3, 4]);
+  assert.deepEqual(tronconsSansLargeur(z().segs), []);
 });
