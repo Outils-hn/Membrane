@@ -80,7 +80,16 @@ $("themeBtn").addEventListener("click", () => appliquerTheme(themeActuel() === "
 appliquerTheme(themeActuel());
 
 let toastT;
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); }
+// annuler : fonction facultative, affiche un bouton « Annuler » (le message reste alors plus longtemps)
+function toast(msg, annuler) {
+  const t = $("toast"), fermer = () => t.classList.remove("on");
+  t.textContent = msg; t.classList.toggle("action", !!annuler);
+  if (annuler) {
+    const x = document.createElement("button");
+    x.type = "button"; x.textContent = "Annuler"; x.addEventListener("click", () => { fermer(); annuler(); }); t.append(" ", x);
+  }
+  t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(fermer, annuler ? 8000 : 2600);
+}
 
 // ---------- Menus de choix maison (comme dans Joint) ----------
 const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -257,7 +266,7 @@ function maj() {
   $("rCart").textContent = String(cart); $("rCartL").textContent = pluriel(cart, "cartouche de colle", "cartouches de colle");
   $("rRoul").textContent = String(roul); $("rRoulL").textContent = `${pluriel(roul, "rouleau", "rouleaux")} de ${r.roll.largeur} mm${r.roll.mesure ? " (sur mesure)" : r.roll.surDemande ? " (sur demande)" : ""}`;
   $("rWhy").textContent = `Bande dépliée : ${fmt(r.dev, 0)} mm, donc ${r.roll.mesure ? "coupée à " : "rouleau de "}${r.roll.largeur} mm en ${p.court}. `
-    + `Longueur : ${fmt(r.run, 2)} m${g.marge ? ` + marge ${fmt(g.marge * 100, 0)} %` : ""}${g.recouvrement ? ` + recouvrement ${fmt(g.recouvrement * 100, 0)} cm` : ""} = ${fmt(r.longueur, 2)} m. `
+    + `Longueur : ${fmt(r.run, 2)} m${g.marge ? ` + marge ${fmt(g.marge * 100, 0)} %` : ""}${g.recouvrement ? ` + recouvrement ${r.pieces.length > 1 ? `${r.pieces.length} × ` : ""}${fmt(g.recouvrement * 100, 0)} cm` : ""} = ${fmt(r.longueur, 2)} m. `
     + (r.auto === true ? "Membrane autocollante : pas de colle à prévoir." : `${r.auto === "face" ? "Une face autocollante : un cordon de colle en moins. " : ""}Colle : ${r.nCollés} cordon${pluriel(r.nCollés, "", "s")} × ${fmt(r.longueur, 2)} m = ${fmt(r.cordonM, 1)} m, à ${fmt(g.cartouche, g.cartouche % 1 ? 1 : 0)} m par cartouche de ${g.colle.ml} ml.`);
   $("rAlertes").innerHTML = r.alertes.map((a) => `<p>${esc(a)}</p>`).join("");
   $("ajouter").disabled = false;
@@ -295,7 +304,12 @@ $("annuler").addEventListener("click", () => { edition = null; b = NEUF(); ligne
 $("cmdLignes").addEventListener("click", (e) => {
   const x = e.target.closest("button[data-a]"); if (!x) return;
   const i = lignes.findIndex((l) => l.id === x.dataset.id); if (i < 0) return;
-  if (x.dataset.a === "del") { lignes.splice(i, 1); if (edition === x.dataset.id) edition = null; sauver(); afficherCommande(); maj(); return; }
+  if (x.dataset.a === "del") {
+    const [retiree] = lignes.splice(i, 1);
+    toast("Ligne supprimée", () => { lignes.splice(Math.min(i, lignes.length), 0, retiree); sauver(); afficherCommande(); });
+    if (edition === x.dataset.id) edition = null;
+    sauver(); afficherCommande(); maj(); return;
+  }
   edition = lignes[i].id; b = nettoyer(JSON.parse(JSON.stringify(lignes[i]))); b.id = edition;
   lignesTroncons(); maj(); afficherCommande(); window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -399,7 +413,7 @@ async function exportPdf() {
   }
   if (y > 262) { doc.addPage(); y = 18; }
   doc.setFont("PlexSans", "normal").setFontSize(8).setTextColor(...GREY);
-  doc.splitTextToSize(pdfText(`Hypotheses : 1 cartouche de ${c.colle.ml} ml couvre ${fmt(c.reglages.cartouche, c.reglages.cartouche % 1 ? 1 : 0)} m ; marge ${fmt(c.reglages.marge * 100, 0)} % ; recouvrement entre pieces ${fmt(c.reglages.recouvrement * 100, 0)} cm ; rouleaux de 25 m (ou la longueur de la bibliotheque), pieces rangees dans les rouleaux (chutes comptees).`), 210 - 2 * M).forEach((t, i) => doc.text(t, M, y + i * 3.6));
+  doc.splitTextToSize(pdfText(`Hypothèses : 1 cartouche de ${c.colle.ml} ml couvre ${fmt(c.reglages.cartouche, c.reglages.cartouche % 1 ? 1 : 0)} m ; marge ${fmt(c.reglages.marge * 100, 0)} % ; recouvrement entre pièces ${fmt(c.reglages.recouvrement * 100, 0)} cm ; rouleaux de 25 m (ou la longueur de la bibliothèque), pièces rangées dans les rouleaux (chutes comptées).`), 210 - 2 * M).forEach((t, i) => doc.text(t, M, y + i * 3.6));
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setFont("PlexSans", "normal").setFontSize(7.5).setTextColor(...GREY);

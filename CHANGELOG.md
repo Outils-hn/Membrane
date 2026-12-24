@@ -2,6 +2,11 @@
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 1.38 — 24 décembre 2026
+
+- Nouveauté : une ligne de commande supprimée par erreur se récupère avec « Annuler » pendant quelques secondes.
+- Nouveauté : la longueur détaille mieux le recouvrement (2 × 5 cm), et le bas du bon de commande PDF retrouve ses accents.
+
 ## 1.37 — 24 décembre 2026
 
 - Nouveauté : une largeur de tronçon vide ou mal écrite est maintenant signalée : Membrane demande de la corriger au lieu de la compter pour 0, et l'ajout à la commande est bloqué. Les lignes déjà dans une commande avec une largeur manquante sont signalées en rouge.
