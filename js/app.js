@@ -74,7 +74,7 @@ function appliquerTheme(k) {
   document.documentElement.dataset.theme = k;
   try { localStorage.setItem("outils-theme", k); } catch (e) { /* ignore */ }
   const nom = k === "dark" ? "Thème sombre" : "Thème clair";
-  $("themeBtn").innerHTML = ICONES[k]; $("themeBtn").title = nom; $("themeBtn").setAttribute("aria-label", `${nom} (cliquer pour changer)`);
+  $("themeBtn").innerHTML = ICONES[k === "dark" ? "light" : "dark"]; /* icone du theme obtenu en cliquant */ $("themeBtn").title = nom; $("themeBtn").setAttribute("aria-label", `${nom} (cliquer pour changer)`);
 }
 $("themeBtn").addEventListener("click", () => appliquerTheme(themeActuel() === "dark" ? "light" : "dark"));
 appliquerTheme(themeActuel());
