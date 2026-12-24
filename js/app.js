@@ -1,5 +1,5 @@
 // Membrane : affichage et saisie. Les calculs sont dans core.js.
-import { PRODUITS, DIRS, colles, colleChoisie, produitsMembrane, libelleItem, lireSd, sdTexte, REGLAGES_DEFAUT, dir, nombre, fmt, calculBande, commande, positionCordon, reglages, chargerCatalogue, libelleProduit, nettoyerProduit, mergeShared, sharedStatus, stable, produitsEnListe, chargerListe } from "./core.js";
+import { PRODUITS, DIRS, colles, colleChoisie, produitsMembrane, libelleItem, lireSd, sdTexte, REGLAGES_DEFAUT, dir, nombre, fmt, calculBande, tronconsSansLargeur, commande, positionCordon, reglages, chargerCatalogue, libelleProduit, nettoyerProduit, mergeShared, sharedStatus, stable, produitsEnListe, chargerListe } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "membrane.v1";
@@ -152,6 +152,7 @@ function etiquettesTroncons() {
     const auto = tenuParAdhesif(i);
     btn.textContent = s.on ? (auto ? "Collé · autocollant" : "Collé") : "Libre";
     btn.classList.toggle("auto", auto);
+    row.querySelector('input[data-f="len"]')?.setAttribute("aria-invalid", String(tronconsSansLargeur([s]).length > 0));
   });
 }
 function lignesTroncons() {
@@ -220,6 +221,7 @@ $("dessin").addEventListener("click", (e) => {
 
 // ---------- Resultat de la bande ----------
 const pluriel = (n, un, plus) => (n > 1 ? plus : un);
+const texteManque = (n) => `Indique la largeur ${n.length > 1 ? `des tronçons ${n.slice(0, -1).join(", ")} et ${n.at(-1)}` : `du tronçon ${n[0]}`} en mm, ou supprime-${n.length > 1 ? "les" : "le"}.`;
 function maj() {
   for (const k of ["facade", "etage", "plan", "longueur"]) if ($(k).value !== b[k]) $(k).value = b[k];
   for (const k of Object.keys(REGLAGES_DEFAUT)) if ($(k).value !== reg[k]) $(k).value = reg[k];
@@ -242,10 +244,12 @@ function maj() {
   const r = calculBande(b, reg);
   const g = reglages(reg);
   const p = PRODUITS[b.produit] ?? {};
-  if (!r || !r.roll) {
+  // Largeur vide ou illisible : pas de resultat plutot qu'une commande fausse
+  const manque = tronconsSansLargeur(b.segs);
+  if (!r || !r.roll || manque.length) {
     $("rCart").textContent = "—"; $("rRoul").textContent = "—";
     $("rCartL").textContent = "cartouches de colle"; $("rRoulL").textContent = "rouleau";
-    $("rWhy").textContent = r ? "Dessine au moins un tronçon avec une largeur." : "Indique la longueur de la bande.";
+    $("rWhy").textContent = manque.length ? texteManque(manque) : r ? "Dessine au moins un tronçon avec une largeur." : "Indique la longueur de la bande.";
     $("rAlertes").innerHTML = ""; $("ajouter").disabled = true;
     sauver(); return;
   }
@@ -271,13 +275,13 @@ function afficherCommande() {
   const c = commande(lignes, reg);
   $("cmdLignes").innerHTML = c.facades.map((g) => `<div class="fh">${g.facade ? "Façade " + esc(g.facade) : "Sans façade"}</div>
     <div class="tscroll"><table class="tbl"><thead><tr><th>Étage</th><th>Plan</th><th>Membrane</th><th class="num">Longueur</th><th class="num">Colle</th><th></th></tr></thead><tbody>${
-      g.lignes.map(({ ligne: l, r }) => `<tr${edition === l.id ? ' class="edit"' : ""}><td>${esc(l.etage) || "—"}</td><td>${esc(l.plan) || "—"}</td><td>${esc(nomProduit(l, r))}</td><td class="num">${deuxPoints(r.run)} m</td><td class="num">${r.auto === true ? "autocollante" : `${r.nCollés} × ${fmt(r.longueur, 2)} m`}</td><td class="act"><button type="button" data-a="edit" data-id="${l.id}">Modifier</button><button type="button" data-a="del" data-id="${l.id}">Supprimer</button></td></tr>`).join("")}</tbody></table></div>`).join("");
+      g.lignes.map(({ ligne: l, r }) => `<tr${edition === l.id ? ' class="edit"' : ""}><td>${esc(l.etage) || "—"}</td><td>${esc(l.plan) || "—"}</td><td>${esc(nomProduit(l, r))}${tronconsSansLargeur(l.segs).length ? '<br><span class="acorriger">Largeur manquante : à modifier</span>' : ""}</td><td class="num">${deuxPoints(r.run)} m</td><td class="num">${r.auto === true ? "autocollante" : `${r.nCollés} × ${fmt(r.longueur, 2)} m`}</td><td class="act"><button type="button" data-a="edit" data-id="${l.id}">Modifier</button><button type="button" data-a="del" data-id="${l.id}">Supprimer</button></td></tr>`).join("")}</tbody></table></div>`).join("");
   $("cmdTotal").innerHTML = `<div class="tscroll"><table class="tbl"><thead><tr><th>Article</th><th class="num">Quantité</th><th>Détail</th></tr></thead><tbody>${
     c.articles.map((a) => `<tr><td>${esc(libelleProduit(a.produit))}, ${a.largeur} mm${a.mesure ? " (sur mesure)" : a.surDemande ? " (sur demande)" : ""}, rouleau de ${fmt(a.rouleauM, a.rouleauM % 1 ? 1 : 0)} m</td><td class="num"><b>${a.rouleaux}</b></td><td>${deuxPoints(a.net)} m de bande${a.recouvrement > 1e-9 ? ` + ${fmt(a.recouvrement, 2)} m de recouvrement` : ""} ; chutes : ${deuxPoints(a.chutes)} m</td></tr>`).join("")
   }${c.cartouches ? `<tr><td>${esc(libelleItem(c.colle))}, ${c.colle.ml} ml</td><td class="num"><b>${c.cartouches}</b></td><td>${deuxPoints(c.cordonM)} m de cordon, à ${fmt(c.reglages.cartouche, c.reglages.cartouche % 1 ? 1 : 0)} m par cartouche (${c.cartons} carton${pluriel(c.cartons, "", "s")} de ${c.colle.parCarton})</td></tr>` : ""}</tbody></table></div>`;
 }
 $("ajouter").addEventListener("click", () => {
-  const r = calculBande(b); if (!r || !r.roll) return;
+  const r = calculBande(b); if (!r || !r.roll || tronconsSansLargeur(b.segs).length) return;
   const copie = nettoyer(JSON.parse(JSON.stringify(b)));
   if (edition) { copie.id = edition; const i = lignes.findIndex((l) => l.id === edition); if (i >= 0) lignes[i] = copie; else lignes.push(copie); toast("Ligne mise à jour"); }
   else { copie.id = `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; lignes.push(copie); toast("Ajouté à la commande"); }

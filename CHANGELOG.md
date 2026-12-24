@@ -2,6 +2,10 @@
 
 Chaque version qui change quelque chose de visible pour l'équipe a une puce « Nouveauté : … », en langage courant : c'est la seule phrase affichée sur la page « Nouveautés » de l'Accueil.
 
+## 1.37 — 24 décembre 2026
+
+- Nouveauté : une largeur de tronçon vide ou mal écrite est maintenant signalée : Membrane demande de la corriger au lieu de la compter pour 0, et l'ajout à la commande est bloqué. Les lignes déjà dans une commande avec une largeur manquante sont signalées en rouge.
+
 ## 1.36 — 10 décembre 2026
 
 - Nouveauté : Repère, la nouvelle appli qui colorie les pièces d'un plan PDF par tâche, apparaît dans la liste des applis.

@@ -165,6 +165,12 @@ export function fmt(n, d = 1) {
 export const developpe = (segs) => segs.reduce((t, s) => t + pos(s.len), 0);
 
 /**
+ * Troncons dont la largeur est vide, illisible ou negative (numeros a partir de 1). Un 0 saisi expres reste accepte.
+ * Sans ce controle ils compteraient pour 0 mm : rouleau trop etroit et colle manquante, sans alerte.
+ */
+export const tronconsSansLargeur = (segs) => (segs ?? []).flatMap((s, i) => (nombre(s.len) >= 0 ? [] : [i + 1]));
+
+/**
  * Largeur de rouleau a commander : standard = la plus petite largeur du produit qui couvre la bande ;
  * sur mesure = exactement la largeur de la bande (le fournisseur la coupe), arrondie au mm superieur.
  */
